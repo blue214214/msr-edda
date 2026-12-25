@@ -53,6 +53,7 @@ def load_data(cfg: dict, src_cond: int, tgt_cond: int, seed: int,
         )
 
         src_dataset = task_data["src_train"]
+        src_val_dataset = task_data["src_val"]
         tgt_dataset = task_data["tgt_adapt"]
         test_dataset = task_data["tgt_test"]
 
@@ -60,6 +61,7 @@ def load_data(cfg: dict, src_cond: int, tgt_cond: int, seed: int,
             "src_cond": src_cond,
             "tgt_cond": tgt_cond,
             "src_train_size": len(src_dataset),
+            "src_val_size": len(src_val_dataset) if src_val_dataset else 0,
             "tgt_adapt_size": len(tgt_dataset),
             "tgt_test_size": len(test_dataset) if test_dataset else 0,
         }
@@ -77,6 +79,7 @@ def load_data(cfg: dict, src_cond: int, tgt_cond: int, seed: int,
 
         src_dataset = BearingDataset(src_windows, src_labels, normalize=True)
         tgt_dataset = BearingDataset(tgt_windows, None, normalize=True)
+        src_val_dataset = BearingDataset(tgt_windows[256:512], tgt_labels[256:512], normalize=True)
         test_dataset = BearingDataset(tgt_windows[:256], tgt_labels[:256], normalize=True)
 
         info = {"mode": "synthetic", "N": N}
@@ -97,11 +100,16 @@ def load_data(cfg: dict, src_cond: int, tgt_cond: int, seed: int,
             batch_size=batch_size, seed=seed,
         )
 
+    # 独立验证集 (源域, 用于选最佳 epoch)
+    val_loader = torch.utils.data.DataLoader(
+        src_val_dataset, batch_size=batch_size, shuffle=False,
+    )
+
     test_loader = torch.utils.data.DataLoader(
         test_dataset, batch_size=batch_size, shuffle=False,
     )
 
-    return src_loader, tgt_loader, test_loader, info
+    return src_loader, tgt_loader, val_loader, test_loader, info
 
 
 # ============================================================
@@ -153,7 +161,7 @@ def main():
     print("=" * 60)
 
     # ── 加载数据 ──
-    src_loader, tgt_loader, test_loader, info = load_data(
+    src_loader, tgt_loader, val_loader, test_loader, info = load_data(
         cfg, args.src, args.tgt, args.seed, args.mode,
     )
     print(f"\n数据信息: {info}\n")
@@ -170,11 +178,13 @@ def main():
     trainer = Trainer(model, cfg, device)
 
     # ── 跑训练 ──
-    result = trainer.fit(src_loader, tgt_loader, test_loader, run_dir)
+    result = trainer.fit(src_loader, tgt_loader, val_loader, test_loader, run_dir)
     print(f"\n{'='*60}")
     print(f"  训练完成!")
     print(f"  Best epoch: {result['best_epoch']}")
-    print(f"  Best val Acc: {result['best_metrics'].get('Acc', 'N/A')}")
+    print(f"  Best val Acc: {result['best_val_metrics'].get('Acc', 'N/A')}")
+    if result.get("test_metrics"):
+        print(f"  Target test Acc: {result['test_metrics'].get('Acc', 'N/A')}")
     print(f"  Run dir: {run_dir}")
     print(f"{'='*60}")
 

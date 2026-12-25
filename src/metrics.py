@@ -95,8 +95,8 @@ def risk_coverage_curve(prob: np.ndarray, y: np.ndarray) -> tuple:
     pred = prob.argmax(axis=1)
     correct = (pred == y)
 
-    # 按置信度升序排列 (最不确定的排前面)
-    order = np.argsort(conf)
+    # 按置信度降序排列 (最确定的排前面), 覆盖率增加时风险应单调上升
+    order = np.argsort(-conf)
     correct_sorted = correct[order]
 
     N = len(y)

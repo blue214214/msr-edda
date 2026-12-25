@@ -1,0 +1,20 @@
+# 消融三: 关闭 Step3 的类别平衡项
+# 相对 m4_adv1_kl05.yaml 只改一个变量:
+#   lam_bal: 0.1 -> 0.0
+# 假设: balance_loss 在 Step3 持续压平目标域预测, 是证据量长不起来的主因
+# 其余: lam_adv=1.0, kl_max=0.05, epochs=50 (与上一轮一致)
+#
+# 用法: python train.py --config configs/m4_adv1_kl05_bal0.yaml --src 0 --tgt 1 --seed 0 --device cuda
+
+data:
+  name: jnu
+  root: data/JNU
+  num_classes: 4
+
+loss:
+  lam_adv: 1.0
+  kl_max: 0.05
+  lam_bal: 0.0
+
+train:
+  epochs: 50

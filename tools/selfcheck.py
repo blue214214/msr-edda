@@ -33,7 +33,7 @@ def test_backbone_shapes():
     """1. 主干形状自检"""
     print("=" * 60)
     print("[1] MS-ResCNN 形状检测")
-    model = MSResCNN(in_channels=1, num_channels=64, feature_dim=256)
+    model = MSResCNN(in_channels=1, base_channels=32, feature_dim=256)
     B = 4
     x = torch.randn(B, 1, 2048)
     out = model(x)
@@ -47,7 +47,7 @@ def test_param_count():
     """2. 参数量自检 (应 ~251K)"""
     print("\n" + "=" * 60)
     print("[2] 参数量检测")
-    model = MSResCNN(in_channels=1, num_channels=64, feature_dim=256)
+    model = MSResCNN(in_channels=1, base_channels=32, feature_dim=256)
     n = count_parameters(model)
     print(f"  MS-ResCNN: {n:,} 参数")
     # 251K 左右, 容差 ±5K

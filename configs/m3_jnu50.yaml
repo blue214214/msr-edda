@@ -1,0 +1,15 @@
+# M3 步骤 3: 真实任务 50 epoch (JNU J0→J1)
+# 用法: python train.py --config configs/m3_jnu50.yaml --src 0 --tgt 1 --seed 0 --device cuda
+#
+# 只覆盖必要字段, 其余超参继承 base.yaml:
+#   batch 64 / Adam lr 1e-3 / 余弦退火 / lam_adv 3.0
+#   lr_step3_scale 0.1 / KL 前 30 轮升温到 0.1
+# 数据段必须写全, 否则 data.name 缺失会静默退回 synthetic。
+
+data:
+  name: jnu
+  root: data/JNU
+  num_classes: 4
+
+train:
+  epochs: 50

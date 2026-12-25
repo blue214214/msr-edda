@@ -1,0 +1,18 @@
+# 消融二: 保留分歧结构 + 恢复置信度
+# 相对 m3_jnu50.yaml 改两个变量:
+#   lam_adv: 3.0 -> 1.0   (保留 d_e 结构, 避免分类坍塌)
+#   kl_max:  0.1 -> 0.05  (恢复证据量, 修正 ECE 欠自信)
+#
+# 用法: python train.py --config configs/m4_adv1_kl05.yaml --src 0 --tgt 1 --seed 0 --device cuda
+
+data:
+  name: jnu
+  root: data/JNU
+  num_classes: 4
+
+loss:
+  lam_adv: 1.0
+  kl_max: 0.05
+
+train:
+  epochs: 50

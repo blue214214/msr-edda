@@ -1,0 +1,7 @@
+# M3 步骤 1: 合成数据打通三步训练 (仅验证流程, 指标无意义)
+# 用法: python train.py --config configs/m3_synthetic.yaml --mode synthetic --seed 0 --device cuda
+#
+# 注意: baseline 的 data.name 由 --mode synthetic 覆盖, 这里不需要写 data 段。
+
+train:
+  epochs: 2

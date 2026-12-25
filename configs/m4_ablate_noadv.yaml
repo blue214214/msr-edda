@@ -1,0 +1,16 @@
+# 消融: 关闭 Step 2 的证据分歧最大化 (lam_adv = 0)
+# 目的: 验证源域分类坍塌是否由 -lam_adv * d_e 造成
+# 其余超参与 m3_jnu50.yaml 完全一致, 仅改一个变量
+#
+# 用法: python train.py --config configs/m4_ablate_noadv.yaml --src 0 --tgt 1 --seed 0 --device cuda
+
+data:
+  name: jnu
+  root: data/JNU
+  num_classes: 4
+
+loss:
+  lam_adv: 0.0
+
+train:
+  epochs: 50

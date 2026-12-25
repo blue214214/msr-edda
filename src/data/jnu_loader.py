@@ -147,52 +147,39 @@ def build_transfer_task(data_dir: str, src_cond: int, tgt_cond: int,
     print(f"\n[JNU] 构建迁移任务: 工况 {src_cond} → 工况 {tgt_cond}")
     print(f"       采样率 50 kHz | 窗口 {window} | 步长 {stride} | 归纳式 {adapt_ratio}")
 
-    def _make_split(signals_by_fault: dict, has_labels: bool) -> BearingDataset:
-        """把一个工况下的所有故障信号切片并拼接"""
+    def _collect(signals_by_fault: dict, f_start: float, f_end: float):
+        """
+        在原始信号的相对区间 [f_start, f_end) 内切窗。
+
+        划分先作用于原始采样点，再各自切窗，因此不同集合之间不会共享采样点。
+        """
         all_windows, all_labels = [], []
         for fault_label, signal in signals_by_fault.items():
-            win = slice_signal(signal, window, stride)
-            # 归纳式: 前 adapt_ratio 作为 adapt/train, 后 (1-adapt_ratio) 作为 test
             L = len(signal)
-            split_point = int(L * adapt_ratio)
-            win_total = len(win)
+            seg = signal[int(L * f_start):int(L * f_end)]
+            if len(seg) < window:
+                continue
+            win = slice_signal(seg, window, stride)
+            all_windows.append(win)
+            all_labels.extend([fault_label] * len(win))
 
-            # 用文件级划分索引 (不是窗口级), 避免泄漏
-            # adapt 窗口: 信号前 70% 切的窗
-            split_win = int(win_total * adapt_ratio)
+        if not all_windows:
+            return None
+        return BearingDataset(np.concatenate(all_windows, axis=0),
+                              np.array(all_labels), normalize)
 
-            all_windows.append(win[:split_win] if has_labels else win[:split_win])
-            all_labels.extend([fault_label] * split_win)
+    # 源域: 前 70% 为训练+验证区 (再按 9:1 切分), 后 30% 仅作源域测试
+    src_train = _collect(organized[src_cond], 0.0, adapt_ratio * 0.9)
+    src_val   = _collect(organized[src_cond], adapt_ratio * 0.9, adapt_ratio)
+    src_test  = _collect(organized[src_cond], adapt_ratio, 1.0)
 
-        all_windows = np.concatenate(all_windows, axis=0)
-        return BearingDataset(all_windows, np.array(all_labels), normalize)
-
-    # 源域: 带标签, 训练用前 70%
-    src_train = _make_split(organized[src_cond], has_labels=True)
-
-    # 目标域 adapt: 无标签, 取前 70%
-    tgt_adapt = _make_split(organized[tgt_cond], has_labels=False)
-
-    # 目标域 test: 有标签, 取后 30%
-    def _make_test(signals_by_fault: dict) -> BearingDataset:
-        all_windows, all_labels = [], []
-        for fault_label, signal in signals_by_fault.items():
-            win = slice_signal(signal, window, stride)
-            win_total = len(win)
-            split_win = int(win_total * adapt_ratio)
-            test_win = win[split_win:]
-            if len(test_win) > 0:
-                all_windows.append(test_win)
-                all_labels.extend([fault_label] * len(test_win))
-        if all_windows:
-            all_windows = np.concatenate(all_windows, axis=0)
-            return BearingDataset(all_windows, np.array(all_labels), normalize)
-        return None
-
-    src_test = _make_test(organized[src_cond])
-    tgt_test = _make_test(organized[tgt_cond])
+    # 目标域: 前 70% 适配 (训练时不可见标签), 后 30% 只在最终评估使用
+    tgt_adapt = _collect(organized[tgt_cond], 0.0, adapt_ratio)
+    tgt_test  = _collect(organized[tgt_cond], adapt_ratio, 1.0)
 
     print(f"  源域 train: {len(src_train)} 窗口")
+    if src_val:
+        print(f"  源域 val:   {len(src_val)} 窗口")
     if src_test:
         print(f"  源域 test:  {len(src_test)} 窗口")
     print(f"  目标域 adapt: {len(tgt_adapt)} 窗口")
@@ -201,6 +188,7 @@ def build_transfer_task(data_dir: str, src_cond: int, tgt_cond: int,
 
     return {
         "src_train": src_train,
+        "src_val":   src_val,
         "src_test":  src_test,
         "tgt_adapt": tgt_adapt,
         "tgt_test":  tgt_test,

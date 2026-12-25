@@ -25,8 +25,8 @@ class MSREDDA(nn.Module):
         self.K = num_classes
         self.feature_dim = feature_dim
 
-        # 共享主干 (num_channels=64 → ~251K 参数)
-        self.G = MSResCNN(in_channels=1, num_channels=64,
+        # 共享主干 (base_channels=32 → 通道 32/64/128/128, ~0.25M 参数)
+        self.G = MSResCNN(in_channels=1, base_channels=32,
                           feature_dim=feature_dim, window_length=2048)
 
         # 双证据头 (结构相同、初始化不同)
