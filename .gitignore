@@ -27,3 +27,15 @@ env/
 # ── OS ──
 .DS_Store
 Thumbs.db
+
+# Desktop build outputs
+/desktop/assets/*
+!/desktop/assets/best.pt
+!/desktop/assets/app.ico
+!/desktop/assets/jnu.npz
+!/desktop/assets/spectral.npz
+!/desktop/assets/experiment.json
+/models/
+/build/
+/dist/
+/qa/
